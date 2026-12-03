@@ -98,3 +98,27 @@ describe("planOrder", () => {
     expect(planOrder({ action: "close", units: 0, reason: "" }, long50, capped)).toMatchObject({ side: "sell", units: 50_000 });
   });
 });
+
+describe("spread paid and quiet hours", () => {
+  it("sums distance from mid times size", async () => {
+    const { spreadPaid } = await import("./sim");
+    expect(
+      spreadPaid([
+        { ts: 1, side: "buy", units: 100_000, price: 1.10009, bid: 1.1, ask: 1.10016 }, // 0.8 pip half-spread + 0.1 slip
+        { ts: 2, side: "sell", units: 50_000, price: 1.1, bid: 1.1, ask: 1.1002 },
+      ]),
+    ).toBeCloseTo(100_000 * 0.00001 + 50_000 * 0.0001, 6);
+  });
+
+  it("blocks 16:30-18:30 New York in both winter and summer time", async () => {
+    const { inQuietHours } = await import("./market");
+    const w = "16:30-18:30";
+    expect(inQuietHours(new Date("2026-12-03T21:29:00Z"), w)).toBe(false); // 16:29 EST
+    expect(inQuietHours(new Date("2026-12-03T21:30:00Z"), w)).toBe(true); // 16:30 EST
+    expect(inQuietHours(new Date("2026-12-03T23:29:00Z"), w)).toBe(true); // 18:29 EST
+    expect(inQuietHours(new Date("2026-12-03T23:30:00Z"), w)).toBe(false);
+    expect(inQuietHours(new Date("2026-07-01T20:45:00Z"), w)).toBe(true); // 16:45 EDT
+    expect(inQuietHours(new Date("2026-07-01T23:00:00Z"), w)).toBe(false); // 19:00 EDT
+    expect(inQuietHours(new Date("2026-12-03T22:00:00Z"), "off")).toBe(false);
+  });
+});

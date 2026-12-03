@@ -139,6 +139,12 @@ export function closedTradeStats(fills: Fill[]): { fills: number; closed: number
   return { fills: fills.length, closed, wins };
 }
 
+// Trading cost of a fill list in USD: how far each fill was from the mid price at that moment
+// (half the spread, plus any slippage or extra cost), times its size.
+export function spreadPaid(fills: Fill[]): number {
+  return fills.reduce((t, f) => t + f.units * Math.abs(f.price - (f.bid + f.ask) / 2), 0);
+}
+
 export function maxDrawdown(points: EquityPoint[]): number {
   let peak = -Infinity;
   let dd = 0;

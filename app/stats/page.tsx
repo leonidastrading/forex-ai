@@ -77,6 +77,8 @@ export default async function AllStats({ searchParams }: { searchParams: SP }) {
         maxDd: maxDrawdown(a.equity),
         inversePnl: a.inversePnl,
         inverseMaxDd: a.inverseMaxDd,
+        spread: a.spreadPaid,
+        inverseSpread: a.inverseSpreadPaid,
       };
     });
   const sumOf = (k: keyof SimpleRow) => simpleRows.reduce((t, r) => t + (r[k] as number), 0);
@@ -103,6 +105,8 @@ export default async function AllStats({ searchParams }: { searchParams: SP }) {
     maxDd: maxDrawdown(sumCurves(rows.map((r) => r.analysis.equity))),
     inversePnl: sumOf("inversePnl"),
     inverseMaxDd: maxDrawdown(sumCurves(rows.map((r) => r.analysis.inverse))),
+    spread: sumOf("spread"),
+    inverseSpread: sumOf("inverseSpread"),
   });
   const slotOf = new Map(bots.map((b, i) => [b.id, (i % 8) + 1]));
   const tests = bots.length * HORIZONS.length;
@@ -364,6 +368,8 @@ interface SimpleRow {
   maxDd: number;
   inversePnl: number;
   inverseMaxDd: number;
+  spread: number;
+  inverseSpread: number;
 }
 
 function sumCurves(curves: EquityPoint[][]): EquityPoint[] {
@@ -395,6 +401,8 @@ const SIMPLE_COLS: { label: string; cell: (r: SimpleRow) => React.ReactNode; cls
   { label: "Open P&L", cell: (r) => fmtUsd(r.pnl - r.realized), cls: (r) => pnlClass(r.pnl - r.realized) },
   { label: "Open position", cell: (r) => (r.position === 0 ? "Flat" : `${r.position > 0 ? "Long" : "Short"} ${Math.abs(r.position).toLocaleString("en-US")}`) },
   { label: "Max drawdown", cell: (r) => fmtUsd(r.maxDd), cls: (r) => pnlClass(r.maxDd) },
+  { label: "Spread paid", cell: (r) => `$${Math.round(r.spread).toLocaleString("en-US")}` },
+  { label: "Inverse spread paid", cell: (r) => `$${Math.round(r.inverseSpread).toLocaleString("en-US")}` },
   { label: "Inverse max DD", cell: (r) => fmtUsd(r.inverseMaxDd), cls: (r) => pnlClass(r.inverseMaxDd) },
   { label: "Volume (EUR)", cell: (r) => Math.round(r.volume).toLocaleString("en-US") },
   { label: "First trade", cell: (r) => (r.firstTrade ? r.firstTrade.toISOString().slice(0, 10) : "") },

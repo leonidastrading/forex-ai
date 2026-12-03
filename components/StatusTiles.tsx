@@ -71,5 +71,7 @@ const ENGINE_STATUS: Record<string, string> = {
   running: "Tick in progress",
   error: "Error on last tick",
   price_unavailable: "Price feed unavailable",
+  quiet_hours: "Paused · rollover hours",
+  spread_too_wide: "Paused · spread too wide",
 };
 

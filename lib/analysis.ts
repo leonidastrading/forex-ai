@@ -1,5 +1,5 @@
 import { config } from "./config";
-import { closedTradeStats, invertFills, maxDrawdown, replayEquity, type EquityPoint, type Fill, type Mark } from "./sim";
+import { closedTradeStats, invertFills, spreadPaid, maxDrawdown, replayEquity, type EquityPoint, type Fill, type Mark } from "./sim";
 import { HORIZONS, skillStats, type EntryOutcome, type Horizon, type SkillStats } from "./stats";
 
 export interface InverseParams {
@@ -28,6 +28,8 @@ export interface BotAnalysis {
   inverseMaxDd: number;
   trades: { fills: number; closed: number; wins: number };
   inverseTrades: { fills: number; closed: number; wins: number };
+  spreadPaid: number; // USD lost to spread + slippage on the bot's fills
+  inverseSpreadPaid: number;
 }
 
 export function analyseBot(
@@ -45,7 +47,8 @@ export function analyseBot(
   const inverse = replayEquity(inverseFills, marks, startingBalance);
   const last = (pts: EquityPoint[]) => (pts.length ? pts[pts.length - 1].equity - startingBalance : 0);
   return { skill, equity, inverse, pnl: last(equity), inversePnl: last(inverse), inverseMaxDd: maxDrawdown(inverse),
-    trades: closedTradeStats(fills), inverseTrades: closedTradeStats(inverseFills) };
+    trades: closedTradeStats(fills), inverseTrades: closedTradeStats(inverseFills),
+    spreadPaid: spreadPaid(fills), inverseSpreadPaid: spreadPaid(inverseFills) };
 }
 
 // "Most consistently wrong" first: most negative t-stat at the chosen horizon. Bots with fewer

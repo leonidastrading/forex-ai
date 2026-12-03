@@ -34,6 +34,25 @@ export function fxMarketOpen(now = new Date()): boolean {
 const RETRYABLE = new Set([401, 429, 500, 502, 503, 504]);
 const RETRY_DELAYS_MS = [400, 1200, 2500];
 
+// True inside the configured New York-time window (default 16:30-18:30, which covers the daily
+// 5 PM rollover, the Friday close and the first 90 minutes after the Sunday open). Using New York
+// time keeps it aligned with the FX day across daylight-saving changes.
+export function inQuietHours(now = new Date(), window = config.quietHoursNy): boolean {
+  const m = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/.exec(window.trim());
+  if (!m) return false;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)!.value);
+  const mins = get("hour") * 60 + get("minute");
+  const start = Number(m[1]) * 60 + Number(m[2]);
+  const end = Number(m[3]) * 60 + Number(m[4]);
+  return start <= end ? mins >= start && mins < end : mins >= start || mins < end;
+}
+
 async function oanda<T>(path: string): Promise<T> {
   if (!config.oandaApiKey) throw new Error("OANDA_API_KEY is not set");
   for (let attempt = 0; ; attempt++) {

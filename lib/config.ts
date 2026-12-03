@@ -35,6 +35,12 @@ export const config = {
   // Extra simulated slippage on every fill, in pips, on top of the live bid/ask spread.
   slippagePips: num("SIM_SLIPPAGE_PIPS", 0.1),
 
+  // No bot decisions around the 5 PM New York rollover / weekly open and close, when spreads are
+  // widest. New York local time, "HH:MM-HH:MM"; set to "off" to disable.
+  quietHoursNy: process.env.QUIET_HOURS_NY ?? "16:30-18:30",
+  // Also skip decisions whenever the live spread is wider than this many pips.
+  maxSpreadPips: num("MAX_SPREAD_PIPS", 2.5),
+
   newsFeed: (process.env.NEWS_FEED ?? "on") !== "off",
   cronSecret: process.env.CRON_SECRET ?? "",
 };

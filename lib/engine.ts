@@ -2,7 +2,7 @@ import type postgres from "postgres";
 import { config, maxCallCost } from "./config";
 import { getSql } from "./db";
 import { askBot, type BotDecision, type LlmResult } from "./llm";
-import { fxMarketOpen, getCandles, getMidAt, getQuote, type Candle, type Quote } from "./market";
+import { fxMarketOpen, getCandles, inQuietHours, getMidAt, getQuote, type Candle, type Quote } from "./market";
 import { relevantNews, type NewsEvent } from "./news";
 import { applyFill, equity, fillPrice, unrealizedPnl, type Position, type Side } from "./sim";
 
@@ -76,6 +76,15 @@ async function tick(sql: postgres.Sql, opts: { force?: boolean }): Promise<TickS
     INSERT INTO price_snapshots (ts, instrument, bid, ask, source)
     VALUES (now(), ${config.instrument}, ${quote.bid}, ${quote.ask}, ${quote.source})
     RETURNING id`;
+
+  // Don't let bots trade when costs are at their worst: around the daily rollover / weekly
+  // open and close, or any time the spread is unusually wide. Positions are simply held.
+  const spreadPips = (quote.ask - quote.bid) / config.pip;
+  if (!opts.force) {
+    const q = { bid: quote.bid, ask: quote.ask };
+    if (inQuietHours(now)) return { status: "quiet_hours", quote: q };
+    if (spreadPips > config.maxSpreadPips) return { status: "spread_too_wide", quote: q };
+  }
 
   const bots = await sql<BotRow[]>`
     SELECT b.id, b.slug, b.name, b.system_prompt, b.model, b.starting_balance, b.max_trades_per_day,
